@@ -1,5 +1,6 @@
 import express from 'express';
 import * as utils from '~/utils';
+import AppConfig from '~/types/AppConfig';
 
 /**
  * Enables Cross-Origin Resource Sharing (CORS) on the Express application.
@@ -7,6 +8,7 @@ import * as utils from '~/utils';
  * When enabled via `cors_enabled: true` in `config/config.js`, this middleware sets
  * the appropriate CORS headers on all responses and handles preflight `OPTIONS` requests.
  * The `Access-Control-Allow-Origin` header is dynamically set to the request's origin.
+ * Cookies are allowed only for the origins listed in `cors_allow_cookies`.
  *
  * @param {express.Express} app Express application instance.
  * @returns {Promise<void>}
@@ -14,7 +16,8 @@ import * as utils from '~/utils';
  * ```js
  * // Enable CORS in config/config.js
  * export default {
- *   cors_enabled: true
+ *   cors_enabled: true,
+ *   cors_allow_cookies: ['https://app.example.com']
  * };
  * ```
  */
@@ -28,9 +31,15 @@ export default async function cors(app: express.Express): Promise<void> {
   }
 
   // Apply CORS headers to all responses
-  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
-    // Allow requests from the origin that made the request
-    res.header('Access-Control-Allow-Origin', req.headers.origin);
+  app.use(async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    // The CORS headers depend on the Origin header, so caches must key on it.
+    res.vary('Origin');
+
+    // Allow requests from the origin that made the request. Requests without an
+    // Origin header (same-origin or server-to-server) get no Allow-Origin header.
+    const origin = req.headers.origin;
+    if (origin)
+      res.header('Access-Control-Allow-Origin', origin);
 
     // Specify allowed request headers
     res.header('Access-Control-Allow-Headers', [
@@ -47,10 +56,11 @@ export default async function cors(app: express.Express): Promise<void> {
     ].join(', '));
 
     // Specify allowed HTTP methods
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 
-    // Allow credentials (cookies, authorization headers) in cross-origin requests
-    res.header('Access-Control-Allow-Credentials', 'true');
+    // Allow cookies only for the origins permitted by cors_allow_cookies
+    if (origin && await allowsCookies(appConfig.cors_allow_cookies, origin))
+      res.header('Access-Control-Allow-Credentials', 'true');
 
     // Handle preflight OPTIONS requests immediately
     if (req.method === 'OPTIONS') {
@@ -59,4 +69,29 @@ export default async function cors(app: express.Express): Promise<void> {
 
     next();
   });
+}
+
+/**
+ * Returns whether the cors_allow_cookies setting permits cookies from the origin.
+ * @param {AppConfig['cors_allow_cookies']} setting The cors_allow_cookies value.
+ * @param {string} origin The request's Origin header.
+ * @returns {Promise<boolean>}
+ */
+async function allowsCookies(setting: AppConfig['cors_allow_cookies'], origin: string): Promise<boolean> {
+  if (setting === true)
+    return true;
+  if (typeof setting === 'function')
+    return (await setting(origin)) === true;
+  if (Array.isArray(setting))
+    return setting.some(entry => {
+      if (typeof entry === 'string')
+        return entry === origin;
+      if (entry instanceof RegExp) {
+        // A RegExp with the g or y flag keeps its position between calls; start from the beginning.
+        entry.lastIndex = 0;
+        return entry.test(origin);
+      }
+      return false;
+    });
+  return false;
 }

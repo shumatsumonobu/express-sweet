@@ -15,7 +15,5 @@
  * ```
  */
 export default (value: any): boolean => {
-  return value
-    && value.constructor
-    && (value.constructor === Object.getPrototypeOf(function(){}).constructor || value.constructor === Object.getPrototypeOf(async function(){}).constructor);
+  return typeof value === 'function';
 }

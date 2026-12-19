@@ -68,7 +68,10 @@ export const formatBytes = (bytes: number, decimals: number = 0): string => {
   const precision = decimals < 0 ? 0 : decimals;
 
   // Determine which unit to use (0=Bytes, 1=KB, 2=MB, ...)
-  const unitIndex = Math.floor(Math.log(bytes) / Math.log(BYTES_PER_UNIT));
+  // Clamped so values below 1 stay in Bytes and values beyond YB stay in YB
+  const unitIndex = Math.min(
+    Math.max(Math.floor(Math.log(bytes) / Math.log(BYTES_PER_UNIT)), 0),
+    units.length - 1);
 
   // Convert bytes to the target unit and round to specified precision
   const scaledValue = parseFloat((bytes / Math.pow(BYTES_PER_UNIT, unitIndex)).toFixed(precision));

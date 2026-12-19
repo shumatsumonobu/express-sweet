@@ -131,7 +131,7 @@ Six config files control the framework. All are optional — Express Sweet uses 
 
 | File | Purpose | Key Options |
 |------|---------|-------------|
-| `config.js` | App basics | `cors_enabled`, `max_body_size`, `router_dir`, `default_router`, `hook_after_env_load`, `hook_handle_error` |
+| `config.js` | App basics | `cors_enabled`, `cors_allow_cookies`, `max_body_size`, `router_dir`, `default_router`, `hook_after_env_load`, `hook_handle_error` |
 | `database.js` | DB connection | `database`, `username`, `password`, `host`, `dialect`, `pool` |
 | `authentication.js` | Auth settings | `enabled`, `session_store`, `authenticate_user`, `allow_unauthenticated` |
 | `view.js` | View engine | `views_dir`, `partials_dir`, `default_layout`, `beforeRender` |
@@ -310,7 +310,7 @@ Multer-based file upload with per-route middleware resolution.
 export default {
   enabled: true,
   resolve_middleware: (req, multer) => {
-    if (req.path === '/api/avatar' && req.method === 'POST') {
+    if (req.baseUrl === '/api/avatar' && req.method === 'POST') {
       return multer({ storage: multer.memoryStorage() }).single('avatar');
     }
     return null;
@@ -324,9 +324,10 @@ Full reference (disk storage, multiple files, file filtering) → [docs/file-upl
 
 A full-featured demo app is included in [demo/](demo/) — auth, CRUD, file uploads, error pages, all wired up. Both ESM and CommonJS versions. It runs against the build in this repository: `docker compose run --rm build`, then `cd demo/esm && docker compose up`. See [demo/README.md](demo/README.md) for what it covers and [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup.
 
-## Migration from v4
+## Migration
 
-Upgrading from v4? See the migration guide → [docs/migration-v5.md](docs/migration-v5.md)
+- From v5 to v6 → [docs/migration-v6.md](docs/migration-v6.md)
+- From v4 to v5 → [docs/migration-v5.md](docs/migration-v5.md)
 
 ## Changelog
 

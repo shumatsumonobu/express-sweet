@@ -19,9 +19,9 @@ function isAllowedWithoutAuth(req: express.Request, allowPatterns: (string|RegEx
   // Strip trailing slash for consistent matching (e.g., "/api/" → "/api")
   const normalizedPath = req.path.replace(/\/$/, '');
 
-  // Empty allowlist means all URLs are allowed without auth
+  // Empty allowlist means every URL requires authentication
   if (!allowPatterns.length)
-    return true;
+    return false;
 
   // Check each pattern: string patterns use partial match, RegExp patterns use regex test
   for (const pattern of allowPatterns) {
@@ -121,7 +121,7 @@ export default async function auth(app: express.Express): Promise<void> {
 
   // Serialize user ID into session
   passport.serializeUser<number>((user: {[key: string]: any}, done: any) => {
-    done(null, user.id || undefined);
+    done(null, user.id ?? undefined);
   });
 
   // Deserialize user from session ID on each request
@@ -170,13 +170,12 @@ export default async function auth(app: express.Express): Promise<void> {
       } else
         // Redirect to success page if accessing login page while authenticated
         res.redirect(authConfig.success_redirect);
-    } else if (!isAjax)
+    } else if (req.path === loginPath)
+      // Allow access to the login page itself, including AJAX login requests
+      next();
+    else if (!isAjax)
       // Redirect unauthenticated non-AJAX requests to login page
-      if (req.path === loginPath)
-        // Allow access to login page itself
-        next();
-      else
-        res.redirect(loginUrl);
+      res.redirect(loginUrl);
     else
       // Return 401 Unauthorized for unauthenticated AJAX requests
       res.status(401).end();

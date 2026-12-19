@@ -1,0 +1,16 @@
+export default {
+  enabled: true,
+  session_store: 'memory',
+  cookie_name: 'sweet.sid',
+  cookie_secure: false,
+  cookie_httpOnly: false,
+  redis_host: undefined,
+  username: 'email',
+  password: 'passwd',
+  success_redirect: '/dashboard',
+  failure_redirect: '/signin',
+  authenticate_user: async (username, password) => (username === 'alice' ? {id: 1} : null),
+  subscribe_user: async id => ({id, name: 'alice'}),
+  allow_unauthenticated: ['/api/login', /^\/public/],
+  expiration: 3600000,
+};

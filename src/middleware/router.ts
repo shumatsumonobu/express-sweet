@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'node:path';
 import {globSync} from 'glob';
 import multer from 'multer';
 import * as utils from '~/utils';
@@ -38,17 +39,22 @@ export default async function router(app: express.Express): Promise<void> {
   const appConfig = await utils.loadAppConfig();
   const uploadConfig = await utils.loadUploadConfig();
 
+  // loadAppConfig() always fills in router_dir (default: <cwd>/routes)
+  const routerDir = appConfig.router_dir as string;
+
   // Scan the routes directory and map each file to a URL endpoint
-  for (const filePath of globSync(`${appConfig.router_dir}/**/*.js`, {nodir: false})) {
+  // Sorted so routes are registered in the same order on every machine. glob
+  // returns them in file system order, which differs between environments.
+  const filePaths = globSync(`${routerDir}/**/*.js`, {nodir: false}).sort();
+  for (const filePath of filePaths) {
     const {default: routeModule} = await import(filePath);
 
-    // Extract subdirectory and filename from the route file path
-    // e.g., "/routes/api/users.js" → subDir="/api", filename="users"
-    const pathMatch = filePath.match(/\/routes(?:(\/..*))?\/(..*)\.js/);
-    if (!pathMatch)
-      continue;
-
-    const [, subDir, filename] = pathMatch;
+    // Extract subdirectory and filename from the path relative to router_dir
+    // e.g., "<router_dir>/api/users.js" → subDir="/api", filename="users"
+    const relativePath = path.relative(routerDir, filePath).split(path.sep).join('/').replace(/\.js$/, '');
+    const lastSlash = relativePath.lastIndexOf('/');
+    const subDir = lastSlash === -1 ? '' : `/${relativePath.slice(0, lastSlash)}`;
+    const filename = relativePath.slice(lastSlash + 1);
 
     // Build the route URL from subdirectory and filename
     // e.g., subDir="/api" + filename="users" → "/api/users"

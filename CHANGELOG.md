@@ -2,6 +2,57 @@
 
 Every release that matters, documented here.
 
+## [6.0.0] - 2026-12-19
+
+### Breaking Changes
+
+- **Node.js 26.14 or later is required** — `engines` is now `>=26.14.0`, up from `>=18.0.0`. express-handlebars 10 requires 26.14. Node.js 18 to 24 are no longer tested. The ESM and CommonJS demos were run on Node.js 26.15.1 against this build: sign-in, every page, user create, edit and delete, file uploads, the 404 page, and sessions stored in Redis all work.
+- **An empty `allow_unauthenticated` now protects every route** — With authentication enabled and `allow_unauthenticated` empty or unset, every URL used to be reachable without logging in, contrary to the documentation. Now every route except the login URL (`failure_redirect`) requires a login, as documented. If your app relied on the old behavior, list the public URLs in `allow_unauthenticated`. Apps with authentication disabled are not affected.
+- **`baseUrl` and `currentPath` moved from `app.locals` to `res.locals`** — They are per-request values, but were written to `app.locals`, which every request shares, so a page could render with the path of another request that arrived at the same time. In templates, `{{baseUrl}}` and `{{currentPath}}` work as before. Code that read `app.locals.baseUrl` or `app.locals.currentPath` has to read `res.locals` instead.
+- **`formatDate` now honors its locale argument** — moment was bundled into `dist/`, where it could not load its locale files, so `{{formatDate 'MMMM' date 'ja'}}` printed English month names. moment is now loaded from your `node_modules` and the locale applies. Templates that pass a locale will print localized names.
+- **`isFunction`, `isAsyncFunction` and `isObject` return strict booleans** — `isFunction` and `isAsyncFunction` returned the input itself for `''`, `0`, `null` and `undefined`, and now return `false`. `isFunction` now returns `true` for generator functions. `isObject` now returns `true` only for plain objects, and `false` for `Date`, `Map` and class instances.
+
+- **CORS no longer allows cookies from every origin** — With `cors_enabled: true`, every response carried `Access-Control-Allow-Credentials: true` next to the echoed origin, so any website could call the app with a visitor's session cookie and read the response. The header is now left out by default, so pages on other origins cannot read responses to requests sent with cookies. The new `cors_allow_cookies` option lists the origins that get it: an array of strings and regular expressions, a function, or `true` for every origin. Calls that authenticate with an `Authorization` header and send no cookies are not affected. If pages on another origin call your app with the session cookie, add their origins to `cors_allow_cookies`. Responses now also carry `Vary: Origin`.
+
+### Fixed
+
+- **`hook_handle_error` can be async** — The hook's promise was not awaited, so a rejecting async hook left the request hanging. It is now awaited. If the hook throws or rejects, the response is a 500.
+- **`block` no longer fails on pages without `contentFor`** — A layout with `{{{block "name"}}}` threw a TypeError, and the page answered 500, when the page never called `contentFor`. The block now renders empty, or its default content for `{{#block}}`.
+- **`cacheBusting` and `stripTags` work with omitted arguments in templates** — Handlebars passes its options object in place of omitted arguments. `{{cacheBusting '/css/app.css'}}` threw when the file existed, and `{{{stripTags html '<strong>'}}}` printed `[object Object]`. Both now behave as documented.
+- **`formatDate` treats `0` as a date** — `formatDate(format, 0)` printed the current time. It now prints the Unix epoch.
+- **`formatBytes` keeps a valid unit** — Values below 1 printed `undefined` as the unit (`512undefined`), and so did values of 1024 YB and above. They now print in Bytes and YB.
+- **CORS no longer sends `Access-Control-Allow-Origin: undefined`** — Requests without an `Origin` header got the string `undefined` as the allowed origin. The header is now left out for them.
+- **CORS allows `PATCH`** — `Access-Control-Allow-Methods` listed GET, POST, PUT and DELETE only, so browsers blocked cross-origin `PATCH` requests at the preflight. `PATCH` is now listed.
+- **A user whose `id` is `0` can log in** — Serializing the session treated `0` as missing and failed with a 500.
+- **The login URL accepts AJAX login requests** — Unauthenticated AJAX requests to the login URL got a 401 unless the URL was in `allow_unauthenticated`. The login URL is now always reachable.
+- **`router_dir` can have any name** — Route files were only loaded when their path contained `/routes`, so a `router_dir` such as `<cwd>/handlers` silently loaded nothing. The URL is now derived from the path relative to `router_dir`.
+- **Route files are registered in a fixed order** — They were registered in the order the file system listed them, which differs between machines. They are now sorted by path, so when two route files can match the same URL, the same one wins everywhere.
+- **`DatabaseManager.getInstance()` creates one instance under concurrent calls** — Calls that arrived while the first one was loading the configuration each created their own Sequelize instance, and `close()` closed only one of them.
+
+### Documentation
+
+- **Upload examples match on `req.baseUrl`** — `resolve_middleware` runs inside the route file's router, so `req.path` is the path within the file (`/`), and the examples comparing it with `/api/avatar` never matched. They now compare `req.baseUrl`, the URL of the route file.
+- **The `mount()` example adds routes before mounting** — It showed routes added after `mount()`, which are never reached because `mount()` ends with the 404 and error handlers.
+- **Corrected defaults** — `beforeRender` defaults to `() => {}` and `resolve_middleware` to `() => null`, not `undefined`.
+- **Migration guide** — What to change when upgrading from v5. See [docs/migration-v6.md](docs/migration-v6.md).
+
+### Changed
+
+- **Dependencies updated** — connect-redis 9 → 11, redis 5 → 6, dotenv 17 → 18, glob 14 → 15, express-handlebars 9 → 10. No config changes needed on your end.
+  - connect-redis 11 is ESM only. The CommonJS build loads it with `require()`, which Node.js 26 supports for ES modules.
+  - redis 6 uses the RESP3 protocol by default. Sessions in Redis were checked with Redis 8.12.2.
+- **Unit tests** — 444 tests under `__tests__/`, run against both `dist/build.mjs` and `dist/build.cjs` with `npm test`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Security
+
+| Package | Before | After | Severity | What was fixed |
+|---------|--------|-------|----------|----------------|
+| minimatch | 11.0.9 | 11.0.17 | Low | Proto key bypasses cache-key weighting in the shared matcher cache ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)). Bundled into `dist/` through glob |
+
+**Not fixed yet**
+
+- **uuid 8.3.2** (Moderate, [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq)) — Comes from Sequelize 6, which pins `uuid@^8`. Sequelize is installed by your app, not bundled, so this can only be fixed upstream.
+
 ## [5.1.1] - 2026-11-18
 
 Security release. No API changes, no config changes — just update.
@@ -581,3 +632,5 @@ Initial release. Express.js extension library with Sequelize ORM, Passport.js au
 [4.0.0]: https://github.com/shumatsumonobu/express-sweet/compare/v3.0.2...v4.0.0
 [5.0.0]: https://github.com/shumatsumonobu/express-sweet/compare/v4.0.0...v5.0.0
 [5.1.0]: https://github.com/shumatsumonobu/express-sweet/compare/v5.0.0...v5.1.0
+[5.1.1]: https://github.com/shumatsumonobu/express-sweet/compare/v5.1.0...v5.1.1
+[6.0.0]: https://github.com/shumatsumonobu/express-sweet/compare/v5.1.1...v6.0.0

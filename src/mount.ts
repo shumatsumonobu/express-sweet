@@ -49,13 +49,14 @@ import errorHandler from '~/middleware/error';
  *
  * const app = express();
  *
- * // Mount Express Sweet
- * await expx.mount(app);
- *
- * // Add custom routes after mounting
+ * // Add custom routes before mounting. mount() ends with the 404 and error
+ * // handlers, so routes added after it are never reached.
  * app.get('/custom', (req, res) => {
  *   res.send('Custom route');
  * });
+ *
+ * // Mount Express Sweet
+ * await expx.mount(app);
  *
  * app.listen(3000);
  * ```

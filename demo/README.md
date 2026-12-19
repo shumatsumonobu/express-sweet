@@ -15,7 +15,7 @@ cd demo/esm && docker compose up     # http://localhost:3000
 cd demo/cjs && docker compose up     # http://localhost:3001
 ```
 
-Each command starts a MariaDB container alongside the app and seeds it on first run. The app containers run Node 18, the minimum the library declares for consumers, while the build container runs Node 22.
+Each command starts a MariaDB container alongside the app and seeds it on first run. The app containers run Node 26, the minimum the library declares for consumers.
 
 Sign in with `kai@example.com` / `password123`.
 
@@ -31,7 +31,7 @@ docker compose down -v
 [hook_after_env_load] decoded DB_PASSWORD (13 chars) for demo@db
 ```
 
-Running without Docker needs Node 18 or later and a reachable MariaDB server — see [CONTRIBUTING.md](../CONTRIBUTING.md).
+Running without Docker needs Node 26 or later and a reachable MariaDB server — see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Tech Stack
 

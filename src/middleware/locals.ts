@@ -75,29 +75,29 @@ export default async function locals(app: express.Express): Promise<void> {
     // If URL construction fails (invalid host header), fallback to manual parsing
     try {
       const url = new URL(fullUrl);
-      app.locals.currentPath = url.pathname;
-      app.locals.baseUrl = url.origin;
+      res.locals.currentPath = url.pathname;
+      res.locals.baseUrl = url.origin;
     } catch {
       // Fallback: Extract currentPath from req.originalUrl (always safe)
-      app.locals.currentPath = req.originalUrl.split('?')[0].split('#')[0];
+      res.locals.currentPath = req.originalUrl.split('?')[0].split('#')[0];
 
       // Don't set baseUrl if we can't reliably construct it from headers
       // Client can handle undefined via rewrite_base_url hook or template {{#if baseUrl}} checks
-      app.locals.baseUrl = undefined;
+      res.locals.baseUrl = undefined;
     }
 
     // Debug logging for final values before rewrite_base_url hook
     if (process.env.SWEET_DEBUG) {
       console.log('[Sweet] Final values:', {
-        currentPath: app.locals.currentPath,
-        baseUrl: app.locals.baseUrl
+        currentPath: res.locals.currentPath,
+        baseUrl: res.locals.baseUrl
       });
     }
 
     // Apply custom base URL rewriting hook if configured
     // Hook is always called to allow client-side handling of undefined baseUrl
     if (appConfig.rewrite_base_url)
-      app.locals.baseUrl = appConfig.rewrite_base_url(app.locals.baseUrl);
+      res.locals.baseUrl = appConfig.rewrite_base_url(res.locals.baseUrl);
     next();
   });
 }

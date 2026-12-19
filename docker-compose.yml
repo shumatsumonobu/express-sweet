@@ -1,12 +1,17 @@
-# Builds Express Sweet. Needs Node 22: @rollup/plugin-terser requires 20, and
-# rollup.config.js uses import attributes.
+# Builds and tests Express Sweet on Node 26, the version the Dockerfile defaults to.
 #
 #   docker compose run --rm build     Build dist/ and types/ into the working tree
+#   docker compose run --rm test      Build, then run the unit tests in __tests__
 #
-# The demos live in a separate compose file so they can run on Node 18, the
-# minimum the library declares for consumers:
+# To rerun tests without rebuilding, or to run one file:
 #
-#   cd demo && docker compose up
+#   docker compose run --rm test npm test
+#   docker compose run --rm test npm test -- __tests__/helpers/math.test.mjs
+#
+# Each demo has its own compose file:
+#
+#   cd demo/esm && docker compose up
+#   cd demo/cjs && docker compose up
 #
 # npm ci, not npm install: the repository is bind mounted at /app, so npm install
 # would rewrite the committed package-lock.json from inside the container.
@@ -24,6 +29,57 @@ services:
         npm ci &&
         npm run build
       "
+
+  # The database and session tests connect to the db and redis services below.
+  # Their connection settings reach the tests through these variables.
+  test:
+    build:
+      context: ./docker
+    working_dir: /app
+    volumes:
+      - .:/app
+      - root_modules:/app/node_modules
+    environment:
+      TEST_DB_HOST: db
+      TEST_DB_PORT: "3306"
+      TEST_DB_NAME: sweet_test
+      TEST_DB_USER: sweet
+      TEST_DB_PASSWORD: sweet-password
+      TEST_REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      bash -c "
+        npm ci &&
+        npm run build &&
+        npm test
+      "
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: sweet_test
+      MARIADB_USER: sweet
+      MARIADB_PASSWORD: sweet-password
+      MARIADB_ROOT_PASSWORD: root-password
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
   root_modules:

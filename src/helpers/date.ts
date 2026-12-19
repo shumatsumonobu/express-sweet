@@ -25,7 +25,8 @@ export const formatDate = (format: string, date: string, locale: string|string[]
   const formatPattern = utils.isString(format) ? format : '';
 
   // Parse the input date, or use current date/time if none provided
-  const dateValue = moment(date || new Date());
+  // 0 (the Unix epoch) is a valid date, so only null, undefined and '' mean "now"
+  const dateValue = moment(date === undefined || date === null || date === '' ? new Date() : date);
 
   // Apply locale-specific formatting if a locale is specified
   if (utils.isString(locale) || utils.isArray(locale))

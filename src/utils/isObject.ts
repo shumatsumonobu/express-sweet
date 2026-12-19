@@ -15,5 +15,9 @@
  * ```
  */
 export default (value: any): boolean => {
-  return value != null && typeof value === 'object' && Array.isArray(value) === false;
+  if (value === null || typeof value !== 'object')
+    return false;
+  // Plain objects only: object literals and Object.create(null), not arrays, Dates, Maps or class instances
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === null || prototype === Object.prototype;
 }

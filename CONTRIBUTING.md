@@ -1,35 +1,27 @@
 # Contributing
 
-How to build Express Sweet and run its demos locally.
+How to build Express Sweet, run its unit tests and run its demos locally.
 
 ## Requirements
 
-Building needs a newer Node than running does:
-
-| What | Minimum Node | Why |
-|------|--------------|-----|
-| Running the built library | 18 | Declared in `engines`, and verified by the demos |
-| Building `dist/` and `types/` | 20.10 | `@rollup/plugin-terser` needs 20, import attributes in `rollup.config.js` need 20.10 |
-
-Only the first row concerns people who install Express Sweet from npm. Several dependencies declare Node 20 or 22 in their own `engines` — `express-handlebars` asks for 22.22.2 — so `npm install` prints EBADENGINE warnings on Node 18. They are advisory: the demos run there, views render, and the database connects.
-
-Building on Node 18 does fail, in two places:
-
-1. `rollup.config.js` uses `import ... with {type: "json"}`, which Node 18 cannot parse
-2. `serialize-javascript`, pulled in by `@rollup/plugin-terser`, calls the global `crypto`, which Node 18 does not expose without `--experimental-global-webcrypto`
-
-Both can be worked around, but there is no reason to: the build container pins Node 22, and the published package is prebuilt, so nobody installing from npm ever runs Rollup.
+Building and running both need Node 26.14 or later, the minimum declared in `engines`. express-handlebars 10 requires it.
 
 If your machine has an older Node, use the Docker setup below instead of installing anything.
 
 ## Docker
 
-`docker/Dockerfile` builds an Amazon Linux 2023 image, matching the production environment, with the Node version passed in as a build argument. There are three compose files, because building and running need different Node versions and each demo runs on its own.
+`docker/Dockerfile` builds an Amazon Linux 2023 image, matching the production environment, with the Node version passed in as a build argument. There are three compose files: one for the build and the tests, and one for each demo.
 
 Build the library first, from the repository root:
 
 ```bash
 docker compose run --rm build
+```
+
+Run the unit tests (this builds first):
+
+```bash
+docker compose run --rm test
 ```
 
 Then run either demo:
@@ -39,7 +31,7 @@ cd demo/esm && docker compose up     # http://localhost:3000
 cd demo/cjs && docker compose up     # http://localhost:3001
 ```
 
-The build container runs Node 22.23.2, the demo containers Node 18.20.8. The demos install only the library's runtime dependencies (`npm ci --omit=dev`), which reproduces what someone installing Express Sweet from npm ends up with. That combination is the check on the `engines` field: if a demo stops working there, `>=18.0.0` is claiming more than the code delivers.
+The build and demo containers run Node 26.15.1. The demos install only the library's runtime dependencies (`npm ci --omit=dev`), which reproduces what someone installing Express Sweet from npm ends up with. That combination is the check on the `engines` field: if a demo stops working there, `>=26.14.0` is claiming more than the code delivers.
 
 The two demos have separate compose files rather than one with two services. They would otherwise share a `node_modules` volume and run `npm ci` against it concurrently, and `npm ci` wipes the directory before installing.
 
@@ -51,11 +43,11 @@ A demo links to the repository root, and Node resolves that symlink to its real 
 
 Each demo also starts a MariaDB container and seeds it from `ddl.sql` on first run. Later runs skip both installing and seeding.
 
-The demos pin `mariadb` to an exact `3.4.5` rather than a range. From `3.5.1` the driver is ESM only, and Sequelize is CommonJS, so `require('mariadb')` fails on Node 18 with `ERR_REQUIRE_ESM`. Anything below `3.5.1` works.
+From `3.5.1` the `mariadb` driver is ESM only, and Sequelize loads it with `require()`. Node 26 can `require()` an ES module, so the demos use the latest `3.5` release.
 
 ## Without Docker
 
-Building needs Node 20.10 or later. Running a demo needs Node 18 or later and a reachable MariaDB server.
+Building and running a demo need Node 26.14 or later. A demo also needs a reachable MariaDB server.
 
 ```bash
 npm install
@@ -79,11 +71,38 @@ node app.js
 
 The demos declare `"express-sweet": "file:../.."`, so `npm install` symlinks them to the repository root. Re-running `npm run build` at the root is enough to pick up library changes — no reinstall needed in `demo/esm` or `demo/cjs`.
 
+## Tests
+
+The unit tests live in `__tests__/` and use the Node test runner (`node:test`), so there is no test framework to install. They test the built output, the code that is published to npm: every test file runs twice, once against `dist/build.mjs` and once against `dist/build.cjs`. Build before testing.
+
+```bash
+npm run build
+npm test                                              # all tests, both formats
+npm test -- __tests__/helpers/math.test.mjs           # one file, both formats
+SWEET_TARGET=cjs npm test                             # one format only
+```
+
+| Path | Contents |
+|------|----------|
+| `__tests__/helpers/` | Handlebars helpers, called directly and rendered through templates |
+| `__tests__/utils/` | Type checks and config loaders |
+| `__tests__/middleware/` | Middleware and `mount()`, through real HTTP requests |
+| `__tests__/database/` | `DatabaseManager`, `Model` and model loading, against MariaDB |
+| `__tests__/fixtures/` | Small apps with their own `config/`, `routes/`, `views/` and `models/` |
+| `__tests__/lib/sweet.mjs` | Loads the build under test and starts apps on a free port |
+
+Express Sweet reads `config/` from the current directory and caches it for the life of the process, so each test file `chdir`s into one fixture. The test runner gives every file its own process.
+
+The database and Redis session tests need servers. `docker compose run --rm test` starts MariaDB and Redis and passes their addresses in `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_USER`, `TEST_DB_PASSWORD` and `TEST_REDIS_URL`. Outside Docker, set those variables yourself.
+
+A test that documents a known bug, rather than passing, is marked with the `todo` option, which keeps the run green and lists the test as todo.
+
 ## Layout
 
 | Path | Contents | Generated |
 |------|----------|-----------|
 | `src/` | TypeScript source | no |
+| `__tests__/` | Unit tests and their fixture apps | no |
 | `dist/` | Rollup output, `build.mjs` and `build.cjs` | yes |
 | `types/` | Type declarations | yes |
 | `docs/` | Hand-written reference documentation | no |

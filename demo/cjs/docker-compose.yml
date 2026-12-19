@@ -1,6 +1,5 @@
-# Runs the CommonJS demo against the build in dist/, on Node 18 — the minimum version
-# declared in the library's `engines` field. Building needs Node 22, but someone
-# installing express-sweet from npm may be on 18, so the demo checks that the
+# Runs the CommonJS demo against the build in dist/, on Node 26 — the minimum version
+# declared in the library's `engines` field — so the demo checks that the
 # shipped output works there.
 #
 # Build dist/ first, from the repository root:
@@ -23,10 +22,8 @@
 # demo's tree.
 #
 # node_modules are named volumes so the host's copies are not shadowed.
-# Installing is skipped once a volume is populated, so npm's EBADENGINE warnings
-# appear on the first run and not on every restart. They are real — several
-# dependencies declare Node 20 or 22 — so they are reported rather than silenced.
-# Run `docker compose down -v` to start clean.
+# Installing is skipped once a volume is populated. Run `docker compose down -v`
+# to start clean.
 name: express-sweet-demo-cjs
 
 services:
@@ -34,7 +31,7 @@ services:
     build:
       context: ../../docker
       args:
-        NODE_VERSION: 18.20.8
+        NODE_VERSION: 26.15.1
     working_dir: /app/demo/cjs
     # demo/cjs/.env sets PORT=3000 and env() overwrites process.env from it, so
     # the port is remapped here rather than via an environment variable.

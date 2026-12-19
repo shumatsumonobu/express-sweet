@@ -30,7 +30,7 @@ const content = (name: string, options: Handlebars.HelperOptions, context: any):
  */
 export const block = function(this: any, name: string, options: Handlebars.HelperOptions) {
   // Get cached block content for this name
-  let val = this.blockCache[name];
+  let val = this.blockCache?.[name];
   // Use default content if no cached content exists
   if (val === undefined && typeof options.fn === 'function')
     val = options.fn(this);

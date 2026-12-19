@@ -22,6 +22,7 @@ export default async (): Promise<AppConfig> => {
   const defaultOptions: AppConfig = {
     env_path: undefined,
     cors_enabled: false,
+    cors_allow_cookies: false,
     max_body_size: '100kb',
     router_dir: path.join(process.cwd(), 'routes'),
     default_router: undefined,

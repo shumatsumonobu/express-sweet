@@ -30,7 +30,9 @@ export default {
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `enabled` | `boolean` | `false` | Enable upload middleware. |
-| `resolve_middleware` | `function` | `undefined` | `(req, multer) => middleware\|null` |
+| `resolve_middleware` | `function` | `() => null` | `(req, multer) => middleware\|null` |
+
+`resolve_middleware` runs inside each route file's router, so `req.baseUrl` is the URL of the route file (`/api/avatar` for `routes/api/avatar.js`) and `req.path` is the path within that file (`/` for `router.post('/')`). Match on `req.baseUrl`, and add `req.path` when one route file has several upload endpoints.
 
 ## Examples
 
@@ -38,7 +40,7 @@ export default {
 
 ```js
 resolve_middleware: (req, multer) => {
-  if (req.path === '/api/avatar' && req.method === 'POST') {
+  if (req.baseUrl === '/api/avatar' && req.method === 'POST') {
     const upload = multer({ storage: multer.memoryStorage() });
     return upload.single('avatar');
   }
@@ -60,7 +62,7 @@ router.post('/', (req, res) => {
 
 ```js
 resolve_middleware: (req, multer) => {
-  if (req.path === '/api/gallery' && req.method === 'POST') {
+  if (req.baseUrl === '/api/gallery' && req.method === 'POST') {
     const upload = multer({ storage: multer.memoryStorage() });
     return upload.array('photos', 10);   // max 10 files
   }
@@ -74,7 +76,7 @@ Files available as `req.files` (array).
 
 ```js
 resolve_middleware: (req, multer) => {
-  if (req.path === '/api/firms' && req.method === 'POST') {
+  if (req.baseUrl === '/api/firms' && req.method === 'POST') {
     const upload = multer({ storage: multer.memoryStorage() });
     return upload.fields([
       { name: 'logo', maxCount: 1 },
@@ -91,7 +93,7 @@ Files available as `req.files.logo[0]` and `req.files.eyecatch[0]`.
 
 ```js
 resolve_middleware: (req, multer) => {
-  if (req.path === '/api/documents' && req.method === 'POST') {
+  if (req.baseUrl === '/api/documents' && req.method === 'POST') {
     const storage = multer.diskStorage({
       destination: (req, file, cb) => cb(null, 'uploads/'),
       filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`),
@@ -106,7 +108,7 @@ resolve_middleware: (req, multer) => {
 
 ```js
 resolve_middleware: (req, multer) => {
-  if (req.path === '/api/documents' && req.method === 'POST') {
+  if (req.baseUrl === '/api/documents' && req.method === 'POST') {
     const upload = multer({
       storage: multer.memoryStorage(),
       fileFilter: (req, file, cb) => {
@@ -130,13 +132,13 @@ resolve_middleware: (req, multer) => {
 resolve_middleware: (req, multer) => {
   const upload = multer({ storage: multer.memoryStorage() });
 
-  if (req.path === '/api/avatar' && req.method === 'POST')
+  if (req.baseUrl === '/api/avatar' && req.method === 'POST')
     return upload.single('avatar');
 
-  if (req.path === '/api/gallery' && req.method === 'POST')
+  if (req.baseUrl === '/api/gallery' && req.method === 'POST')
     return upload.array('photos', 10);
 
-  if (req.path === '/api/firms' && req.method === 'POST')
+  if (req.baseUrl === '/api/firms' && req.method === 'POST')
     return upload.fields([
       { name: 'logo', maxCount: 1 },
       { name: 'eyecatch', maxCount: 1 },

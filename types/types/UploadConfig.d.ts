@@ -8,7 +8,7 @@ import type express from 'express';
  * export default {
  *   enabled: true,
  *   resolve_middleware: (req, multer) => {
- *     if (req.path === '/api/admin/firms' && req.method === 'POST') {
+ *     if (req.baseUrl === '/api/admin/firms' && req.method === 'POST') {
  *       const upload = multer({ storage: multer.memoryStorage() });
  *       return upload.fields([
  *         { name: 'logo', maxCount: 1 },
@@ -35,7 +35,7 @@ export default interface UploadConfig {
      * ```js
      * // Single file upload
      * resolve_middleware: (req, multer) => {
-     *   if (req.path === '/api/user/avatar' && req.method === 'POST') {
+     *   if (req.baseUrl === '/api/user/avatar' && req.method === 'POST') {
      *     const upload = multer({ storage: multer.memoryStorage() });
      *     return upload.single('avatar');
      *   }
@@ -46,7 +46,7 @@ export default interface UploadConfig {
      * ```js
      * // Multiple files with same field name
      * resolve_middleware: (req, multer) => {
-     *   if (req.path === '/api/gallery' && req.method === 'POST') {
+     *   if (req.baseUrl === '/api/gallery' && req.method === 'POST') {
      *     const upload = multer({ storage: multer.memoryStorage() });
      *     return upload.array('photos', 10);
      *   }
@@ -57,7 +57,7 @@ export default interface UploadConfig {
      * ```js
      * // Multiple file fields
      * resolve_middleware: (req, multer) => {
-     *   if (req.path === '/api/admin/firms' && req.method === 'POST') {
+     *   if (req.baseUrl === '/api/admin/firms' && req.method === 'POST') {
      *     const upload = multer({ storage: multer.memoryStorage() });
      *     return upload.fields([
      *       { name: 'logo', maxCount: 1 },

@@ -12,7 +12,7 @@ import ViewConfig from '~/types/ViewConfig';
  * import loadViewConfig from '~/utils/loadViewConfig';
  * 
  * const config = await loadViewConfig();
- * console.log(config.views_dir);      // 'views' (default)
+ * console.log(config.views_dir);      // '<cwd>/views' (default)
  * console.log(config.extension);      // '.hbs' (default)
  * console.log(config.layouts_dir);    // 'views/layout' (default)
  * ```

@@ -17,6 +17,13 @@ export default {
   cors_enabled: true,
 
   /**
+   * Origins that may read responses to requests sent with cookies, defaults to none (false).
+   * An array of origin strings and regular expressions, a function (origin) => boolean, or true for every origin.
+   * @type {boolean|(string|RegExp)[]|((origin: string) => boolean|Promise<boolean>)}
+   */
+  cors_allow_cookies: false,
+
+  /**
    * Maximum body size you can request, defaults to `100kb`.
    * @type {string|number}
    */
@@ -36,7 +43,7 @@ export default {
 
   /**
    * This is a hook that rewrites the base URL.
-   * If you want to rewrite the app.locals.baseUrl property and the view's baseUrl variable, use this hook to return a new base URL.
+   * If you want to rewrite the res.locals.baseUrl property and the view's baseUrl variable, use this hook to return a new base URL.
    * The baseUrl parameter may be undefined if URL construction fails (e.g., invalid Host header).
    * @type {(baseUrl: string | undefined) => string | undefined}
    * @example

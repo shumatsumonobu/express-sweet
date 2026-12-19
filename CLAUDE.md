@@ -4,12 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Express Sweet is a full-stack toolkit built on top of Express.js. Auth, ORM, routing, views — everything snaps together so you can ship fast and stay sharp. Built as a TypeScript library that compiles to both ESM and CommonJS formats.
+Express Sweet is a full-stack toolkit built on top of Express.js. Auth, ORM, routing, views — everything snaps together so you can ship fast and stay sharp. Built as a TypeScript library that compiles to both ESM and CommonJS formats. Requires Node.js 26.14 or later (`engines` in package.json).
 
 ## Build Commands
 
 - **Build**: `npm run build` — Compiles TypeScript source to dist/ (ESM/CJS) and generates types/
 - **Clean**: Automatically runs `rm -rf dist types` before build via prebuild script
+- **Test**: `npm test` — Runs `__tests__/**/*.test.mjs` with `node:test` against both `dist/build.mjs` and `dist/build.cjs`. Tests use the built files, so run `npm run build` first
+- **Test in Docker**: `docker compose run --rm test` — Installs, builds and runs every test on Node.js 26 with MariaDB and Redis. Database and Redis tests need these services
 
 ## Architecture Overview
 
@@ -36,6 +38,8 @@ The library uses a centralized mounting system (`src/mount.ts`) that initializes
 - **`docs/`** — Hand-written reference documentation (configuration, database, authentication, routing, view-engine, file-upload, migration)
 - **`examples/`** — Ready-to-use config templates (ESM and CJS)
 - **`demo/`** — Full-featured demo app (ESM and CJS versions) with auth, CRUD, file uploads, and error pages
+- **`__tests__/`** — Unit tests (`*.test.mjs`), shared helpers in `lib/`, and per-test applications in `fixtures/`
+- **`docker/`** — Dockerfile for the Node.js 26 build and test environment used by `docker-compose.yml`
 
 ### Configuration System
 The library expects configuration files in a consuming application's `config/` directory:
@@ -75,13 +79,13 @@ Rollup-based build with:
 - TypeScript compilation via rollup-plugin-typescript2
 - Terser minification
 - CommonJS (.cjs) and ESM (.mjs) dual output
-- Node.js built-ins and all dependencies automatically externalized
+- Node.js built-ins, `express`, `sequelize` and `moment` are external; every other dependency is bundled into `dist/`
 - Type declaration generation to types/
 
 ## Development Notes
 
 - The library is designed to be consumed, not developed as a standalone application
-- No test scripts are configured — testing happens in consuming applications
+- Tests live in `__tests__/`; see CONTRIBUTING.md for the test layout and environment variables
 - Uses semantic versioning with comprehensive changelog
 - MIT licensed
 - User prefers Japanese communication

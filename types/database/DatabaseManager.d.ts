@@ -31,6 +31,10 @@ export default class DatabaseManager {
      */
     private static config;
     /**
+     * Pending instance creation, shared by calls that arrive while it runs
+     */
+    private static creating;
+    /**
      * Gets the singleton Sequelize database instance.
      * Creates a new instance on first call, returns cached instance on subsequent calls.
      * @returns {Promise<sequelize.Sequelize>} The Sequelize database instance

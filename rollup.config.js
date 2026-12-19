@@ -11,6 +11,9 @@ export default {
     ...builtinModules,
     'express',
     'sequelize',
+    // moment loads locale files with a dynamic require('./locale/' + name).
+    // Bundled, that path no longer exists and every locale falls back to English.
+    'moment',
   ],
   input: './src/index.ts',
   plugins: [

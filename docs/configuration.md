@@ -14,6 +14,7 @@ import path from 'node:path';
 export default {
   env_path: '.env',
   cors_enabled: true,
+  cors_allow_cookies: ['https://app.example.com'],
   max_body_size: '100mb',
   router_dir: path.join(process.cwd(), 'routes'),
   default_router: '/home',
@@ -32,13 +33,44 @@ export default {
 |--------|------|---------|-------------|
 | `env_path` | `string` | `undefined` | Path to `.env` file. Set to load environment variables automatically. |
 | `cors_enabled` | `boolean` | `false` | Enable Cross-Origin Resource Sharing. |
+| `cors_allow_cookies` | `boolean\|array\|function` | `false` | Origins that may read responses to requests sent with cookies. See [cors_allow_cookies](#cors_allow_cookies). |
 | `max_body_size` | `string\|number` | `'100kb'` | Maximum request body size (e.g., `'100mb'`, `1048576`). |
 | `router_dir` | `string` | `<cwd>/routes` | Absolute path to the directory containing route files. |
 | `default_router` | `string` | `undefined` | Route endpoint that also handles the root URL (`/`). |
-| `rewrite_base_url` | `function` | `baseUrl => baseUrl` | Hook to rewrite `app.locals.baseUrl` and view's `baseUrl` variable. Receives the auto-detected base URL (may be `undefined` if Host header is invalid). |
+| `rewrite_base_url` | `function` | `baseUrl => baseUrl` | Hook to rewrite `res.locals.baseUrl`, the view's `baseUrl` variable. Receives the auto-detected base URL (may be `undefined` if Host header is invalid). |
 | `is_ajax` | `function` | `req => !!req.xhr` | Determines whether a request is AJAX. Used by authentication to decide between redirect (HTML) and 401 (API). |
 | `hook_after_env_load` | `function` | `undefined` | Hook run once right after environment variables are loaded, before database models are initialized. Runs even when `env_path` is unset. Sync or async. Throwing aborts `mount()`. |
-| `hook_handle_error` | `function` | `undefined` | Custom error handler hook. If unset, errors return `res.status(error.status \|\| 500).end()`. |
+| `hook_handle_error` | `function` | `undefined` | Custom error handler hook, sync or async. If unset, errors return `res.status(error.status \|\| 500).end()`. If the hook throws or rejects, the response is a 500. |
+
+### cors_allow_cookies
+
+With `cors_enabled: true`, every origin can call the app. When a page on another origin sends a request with cookies, the browser lets the page read the response, and sends requests that need a preflight at all, only if the response carries `Access-Control-Allow-Credentials: true`. `cors_allow_cookies` decides which origins get that header. The header also covers HTTP authentication and TLS client certificates.
+
+This is not CSRF protection. A simple cross-origin request, such as a form `POST`, is still sent with the cookies and still runs on the server; only reading the response is blocked.
+
+APIs that authenticate with an `Authorization` header do not need it. Set it only when a page on another origin calls the app with the user's session cookie.
+
+```js
+// config/config.js
+export default {
+  cors_enabled: true,
+
+  // Exact origins and regular expressions
+  cors_allow_cookies: ['https://app.example.com', /^https:\/\/[a-z]+\.example\.com$/],
+
+  // Or a function, sync or async, that returns true for the allowed origins
+  // cors_allow_cookies: origin => origin.endsWith('.example.com'),
+};
+```
+
+| Value | Origins that get `Access-Control-Allow-Credentials: true` |
+|-------|------------------------------|
+| `false` | None. This is the default |
+| Array of strings and regular expressions | Origins equal to a string or matching a regular expression |
+| `origin => boolean` | Origins the function returns `true` for |
+| `true` | Every origin |
+
+With `true`, any website can call the app with the visitor's session and read the response. Prefer listing your own origins.
 
 ### hook_after_env_load
 
@@ -202,7 +234,7 @@ export default {
 | `layouts_dir` | `string` | `<cwd>/views/layout` | Path to layout templates. |
 | `default_layout` | `string` | `<cwd>/views/layout/default.hbs` | Default layout file. |
 | `extension` | `string` | `'.hbs'` | File extension for templates and partials. |
-| `beforeRender` | `function` | `undefined` | Hook called before every render. Use to set `res.locals` variables available in all views. |
+| `beforeRender` | `function` | `() => {}` | Hook called before every render. Use to set `res.locals` variables available in all views. |
 
 ## logging.js
 
@@ -228,7 +260,7 @@ Multer file upload configuration.
 export default {
   enabled: true,
   resolve_middleware: (req, multer) => {
-    if (req.path === '/api/avatar' && req.method === 'POST') {
+    if (req.baseUrl === '/api/avatar' && req.method === 'POST') {
       return multer({ storage: multer.memoryStorage() }).single('avatar');
     }
     return null;
@@ -239,4 +271,4 @@ export default {
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `enabled` | `boolean` | `false` | Enable upload middleware. When disabled, `multipart/form-data` requests are still parsed (fields only, no files). |
-| `resolve_middleware` | `function` | `undefined` | `(req, multer) => middleware\|null`. Return a Multer middleware for the current request, or `null` to skip file handling. |
+| `resolve_middleware` | `function` | `() => null` | `(req, multer) => middleware\|null`. Return a Multer middleware for the current request, or `null` to skip file handling. `req.baseUrl` is the URL of the route file, and `req.path` the path within it — see [file-upload.md](file-upload.md). |

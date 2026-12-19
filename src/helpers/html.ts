@@ -31,7 +31,8 @@ export const cacheBusting = (filePath: string, baseUrl?: string): string => {
 
   // Build the final URL: optional baseUrl prefix + file path + timestamp
   let resultUrl = '';
-  if (baseUrl)
+  // In templates, Handlebars passes its options object in place of an omitted baseUrl
+  if (typeof baseUrl === 'string' && baseUrl)
     resultUrl += baseUrl.replace(/\/$/, ''); // strip trailing slash to avoid "//"
 
   resultUrl += `/${normalizedPath}?${modifiedAt}`;
@@ -57,5 +58,8 @@ export const cacheBusting = (filePath: string, baseUrl?: string): string => {
  * ```
  */
 export const stripTags = (str: string, allowedTags: string|string[] = [], replacement: string = ''): string => {
-  return striptags(str, allowedTags, replacement);
+  // In templates, Handlebars passes its options object in place of omitted arguments
+  const tags = typeof allowedTags === 'string' || Array.isArray(allowedTags) ? allowedTags : [];
+  const replaceWith = typeof replacement === 'string' ? replacement : '';
+  return striptags(str, tags, replaceWith);
 }

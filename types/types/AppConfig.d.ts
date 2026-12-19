@@ -36,6 +36,22 @@ export default interface AppConfig {
      */
     cors_enabled?: boolean;
     /**
+     * Origins that may read responses to requests sent with cookies, defaults to none (false).
+     * Sends `Access-Control-Allow-Credentials: true` to the matching origins, which also covers
+     * HTTP authentication and TLS client certificates. Only used when `cors_enabled` is true.
+     * This is not CSRF protection: simple cross-origin requests are still sent with cookies.
+     * - `false`: no origin.
+     * - An array of origin strings and regular expressions: the origins that match an entry.
+     * - A function `(origin) => boolean`, sync or async: the origins it returns true for.
+     * - `true`: every origin. Any website can then read responses with the user's session, so prefer a list.
+     * @type {boolean|(string|RegExp)[]|((origin: string) => boolean|Promise<boolean>)}
+     * @example
+     * ```js
+     * cors_allow_cookies: ['https://app.example.com', /^https:\/\/[a-z]+\.example\.com$/]
+     * ```
+     */
+    cors_allow_cookies?: boolean | (string | RegExp)[] | ((origin: string) => boolean | Promise<boolean>);
+    /**
      * Maximum body size you can request, defaults to `100kb`.
      * @type {string|number}
      */
@@ -51,7 +67,7 @@ export default interface AppConfig {
      */
     default_router?: string;
     /**
-     * Hook to transform the auto-detected base URL (`app.locals.baseUrl`).
+     * Hook to transform the auto-detected base URL (`res.locals.baseUrl`).
      * Receives `undefined` if URL construction fails (e.g., invalid Host header).
      * @type {(baseUrl: string | undefined) => string | undefined}
      * @example

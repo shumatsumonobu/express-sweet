@@ -35,6 +35,11 @@ export default class DatabaseManager {
   private static config: any = null;
 
   /**
+   * Pending instance creation, shared by calls that arrive while it runs
+   */
+  private static creating: Promise<sequelize.Sequelize> | null = null;
+
+  /**
    * Gets the singleton Sequelize database instance.
    * Creates a new instance on first call, returns cached instance on subsequent calls.
    * @returns {Promise<sequelize.Sequelize>} The Sequelize database instance
@@ -46,21 +51,30 @@ export default class DatabaseManager {
    * ```
    */
   static async getInstance(): Promise<sequelize.Sequelize> {
-    // Create new instance if not exists (singleton pattern)
-    if (!this.instance) {
-      this.config = await loadDatabaseConfig();
-      if (process.env.SWEET_DEBUG) {
-        console.log(`[Sweet] Connecting to database "${this.config.database}" using ${this.config.dialect}`);
-      }
-      // Initialize Sequelize with database credentials
-      this.instance = new sequelize.Sequelize(
-        this.config.database!,
-        this.config.username!,
-        this.config.password || undefined,
-        this.config
-      );
+    if (this.instance)
+      return this.instance;
+
+    // Create the instance once. Calls that arrive while the config is loading
+    // wait for the same creation instead of starting their own.
+    if (!this.creating) {
+      this.creating = (async () => {
+        this.config = await loadDatabaseConfig();
+        if (process.env.SWEET_DEBUG) {
+          console.log(`[Sweet] Connecting to database "${this.config.database}" using ${this.config.dialect}`);
+        }
+        // Initialize Sequelize with database credentials
+        this.instance = new sequelize.Sequelize(
+          this.config.database!,
+          this.config.username!,
+          this.config.password || undefined,
+          this.config
+        );
+        return this.instance;
+      })().finally(() => {
+        this.creating = null;
+      });
     }
-    return this.instance;
+    return this.creating;
   }
 
   /**

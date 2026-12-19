@@ -37,15 +37,34 @@ export default async function errorHandler(app: express.Express): Promise<void> 
 
   // Global error handler (must be defined last)
   app.use(async (error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (appConfig.hook_handle_error)
-      // Delegate error handling to custom hook function
-      appConfig.hook_handle_error(error, req, res, next);
-    else {
-      // Log error to console
-      console.error(error);
-
-      // Send HTTP status code (404, 500, etc.) without body
-      res.status(error.status||500).end();
+    if (appConfig.hook_handle_error) {
+      try {
+        // Delegate error handling to custom hook function (sync or async)
+        await appConfig.hook_handle_error(error, req, res, next);
+        return;
+      } catch (hookError) {
+        // The hook itself failed, which is a server error whatever the original
+        // error was: log both and answer 500
+        console.error(error);
+        console.error(hookError);
+        // Once the response has started, a status can no longer be sent.
+        // Express's own handler then closes the connection.
+        if (res.headersSent)
+          return next(hookError);
+        res.status(500).end();
+        return;
+      }
     }
+
+    // Log error to console
+    console.error(error);
+
+    // Once the response has started, a status can no longer be sent.
+    // Express's own handler then closes the connection.
+    if (res.headersSent)
+      return next(error);
+
+    // Send HTTP status code (404, 500, etc.) without body
+    res.status(error.status||500).end();
   });
 }

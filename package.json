@@ -1,6 +1,6 @@
 {
   "name": "express-sweet",
-  "version": "5.1.1",
+  "version": "6.0.0",
   "description": "Express.js, supercharged. Auth, ORM, routing, views — everything snaps together so you can ship fast and stay sharp.",
   "type": "module",
   "main": "dist/build.cjs",
@@ -23,6 +23,7 @@
   "scripts": {
     "build": "node --max-old-space-size=8192 node_modules/rollup/dist/bin/rollup -c rollup.config.js",
     "prebuild": "rm -rf dist types",
+    "test": "node __tests__/run.mjs",
     "diagram": "npx -y @mermaid-js/mermaid-cli -i screenshots/mount-flow.mmd -o screenshots/mount-flow.png -b transparent"
   },
   "repository": {
@@ -50,7 +51,7 @@
   "author": "shumatsumonobu <shumatsumonobu@gmail.com> (https://x.com/shumatsumonobu)",
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=26.14.0"
   },
   "bugs": {
     "url": "https://github.com/shumatsumonobu/express-sweet/issues",
@@ -58,40 +59,40 @@
   },
   "homepage": "https://github.com/shumatsumonobu/express-sweet#readme",
   "dependencies": {
-    "connect-redis": "^9.0.0",
+    "connect-redis": "^11.0.0",
     "cookie-parser": "^1.4.7",
-    "dotenv": "^17.3.1",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "express-handlebars": "^9.0.6",
+    "express-handlebars": "^10.0.1",
     "express-session": "^1.19.0",
-    "glob": "^14.0.6",
+    "glob": "^15.0.8",
     "http-errors": "~2.0.1",
     "moment": "^2.31.0",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
-    "redis": "^5.11.0",
+    "redis": "^6.4.0",
     "sequelize": "^6.37.8",
     "striptags": "^3.2.0"
   },
   "devDependencies": {
-    "@rollup/plugin-commonjs": "^29.0.2",
-    "@rollup/plugin-json": "^6.1.0",
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-terser": "^1.0.0",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-json": "^6.2.0",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-terser": "^1.1.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
-    "@types/express-session": "^1.18.2",
+    "@types/express-session": "^1.19.0",
     "@types/http-errors": "^2.0.5",
     "@types/morgan": "^1.9.10",
-    "@types/multer": "^2.1.0",
-    "@types/node": "^25.5.0",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
     "@types/passport": "^1.0.17",
     "@types/passport-local": "^1.0.38",
-    "rollup": "^4.59.0",
-    "rollup-plugin-typescript2": "^0.36.0",
-    "sqlite3": "^6.0.1",
-    "typescript": "^5.9.3"
+    "mariadb": "^3.5.6",
+    "rollup": "^5.0.2",
+    "rollup-plugin-typescript2": "^0.37.0",
+    "typescript": "^6.0.3"
   }
 }
